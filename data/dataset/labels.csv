@@ -1,0 +1,4 @@
+filename,label,split
+# Example:
+# cell_001.jpg,21.6,train
+# cell_002.jpg,0.59,test
