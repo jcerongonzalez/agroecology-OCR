@@ -1,0 +1,64 @@
+# Implementation Plan - Soil Datasheet Transcription
+
+## Goal Description
+Automate the transcription of handwritten soil datasheets into a digital format (CSV/Excel). The system will take a photo of a datasheet, align it, extract grid cells, recognize the handwritten numbers using a TensorFlow model, and output the structured data.
+
+## User Review Required
+> [!IMPORTANT]
+> **Dataset Strategy**: We need a strategy for collecting enough training data. For now, we will build the pipeline using the single provided image as a "gold standard" for alignment and extraction, but you will need to provide more labeled examples for robust training.
+
+## Proposed Changes
+
+### Project Structure
+We will organize the project as follows:
+```
+agroecology-OCR/
+├── data/
+│   ├── raw/          # Original photos
+│   ├── processed/    # Aligned images and cropped cells
+│   └── labels.csv    # Ground truth
+├── src/
+│   ├── preprocessing/
+│   │   ├── alignment.py   # Perspective transform
+│   │   └── extraction.py  # Grid detection and cropping
+│   ├── model/
+│   │   ├── architecture.py # CNN+CTC model
+│   │   └── dataset.py      # Data loader
+│   ├── utils/
+│   │   └── visualization.py
+│   └── main.py       # Inference pipeline
+├── notebooks/        # For experimentation
+├── requirements.txt
+└── README.md
+```
+
+### Preprocessing (OpenCV)
+#### [NEW] `src/preprocessing/alignment.py`
+- Function to detect the largest quadrilateral (the paper) in the image.
+- Apply `cv2.getPerspectiveTransform` and `cv2.warpPerspective` to flatten the image.
+
+#### [NEW] `src/preprocessing/extraction.py`
+- Use morphological operations to detect horizontal and vertical lines.
+- Find intersection points to define cell boundaries.
+- Extract each cell as a separate sub-image.
+
+### Model (TensorFlow/Keras)
+#### [NEW] `src/model/architecture.py`
+- **Input**: Grayscale images of individual cells (fixed height, variable width).
+- **Backbone**: Convolutional layers (CNN) to extract features.
+- **Sequence Modeling**: Recurrent layers (RNN/LSTM) or just dense layers if fixed length. Given the nature of "numbers", a CRNN (CNN + RNN) with CTC loss is robust for variable length strings (e.g., "21.6" vs "7").
+- **Output**: Character sequence.
+
+### Pipeline
+#### [NEW] `src/main.py`
+- Orchestrates the flow: Load Image -> Align -> Extract Cells -> Batch Predict -> Format to DataFrame -> Save CSV.
+
+## Verification Plan
+
+### Automated Tests
+- Unit tests for the alignment logic (check if output aspect ratio is reasonable).
+- Unit tests for cell extraction (check if correct number of cells are detected for the standard template).
+
+### Manual Verification
+- **Visual Inspection**: We will save debug images showing the detected grid lines and cropped cells.
+- **End-to-End Run**: Run the full pipeline on the provided sample image and verify the CSV output matches the handwriting.
